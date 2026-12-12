@@ -59,7 +59,7 @@ export default function FormDetailPage() {
 
   return (
     <PageWrapper>
-      <Container maxW="5xl" py="8">
+      <Container maxW="6xl" py="8" px="4">
         {error ? (
           <Alert.Root status="error" role="alert">
             <Alert.Indicator />

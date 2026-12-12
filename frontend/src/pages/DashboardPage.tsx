@@ -32,7 +32,7 @@ export default function DashboardPage() {
 
   return (
     <PageWrapper>
-      <Container maxW="6xl" py="8">
+      <Container maxW="6xl" py="8" px="4">
         <Flex direction="column" gap="6">
           <Heading as="h1">Dashboard</Heading>
           <DashboardFilters filters={filters} forms={forms.data ?? []} onChange={setFilters} />

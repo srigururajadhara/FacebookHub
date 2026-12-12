@@ -15,7 +15,7 @@ export function ResponsesLineChart({ points }: ResponsesLineChartProps) {
           <XAxis dataKey="date" tick={{ fontSize: 12 }} />
           <YAxis allowDecimals={false} tick={{ fontSize: 12 }} width={32} />
           <Tooltip />
-          <Line type="monotone" dataKey="count" name="Responses" stroke="#2b6cb0" strokeWidth={2} dot={{ r: 3 }} />
+          <Line type="monotone" dataKey="count" name="Responses" stroke="#2b6cb0" strokeWidth={2} dot={{ r: 5, fill: '#2b6cb0' }} activeDot={{ r: 7 }} />
         </LineChart>
       </ResponsiveContainer>
     </Box>

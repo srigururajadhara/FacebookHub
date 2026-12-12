@@ -124,7 +124,7 @@ export default function ResponsesInboxPage() {
 
   return (
     <PageWrapper>
-      <Container maxW="6xl" py={{ base: '6', md: '10' }} px="4">
+      <Container maxW="6xl" py="8" px="4">
         <Stack gap="6">
           <Heading size="2xl">Responses{form ? `: ${form.title}` : ''}</Heading>
 

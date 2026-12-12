@@ -51,7 +51,7 @@ export default function FormsListPage() {
 
   return (
     <PageWrapper>
-      <Container maxW="6xl" py="8">
+      <Container maxW="6xl" py="8" px="4">
         <Flex justify="space-between" align="center" gap="3" mb="6" wrap="wrap">
           <Heading size="2xl">Forms</Heading>
           <Button asChild>
