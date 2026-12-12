@@ -4,6 +4,8 @@ import type { TokenPair, User } from '../types'
 
 // Auth routes live at the API root, NOT under /api/v1.
 const API_ROOT: string = import.meta.env.VITE_API_URL ?? ''
+// The shared `api` client prefixes /api/v1; auth routes must bypass that prefix.
+const AT_ROOT = { baseURL: API_ROOT }
 
 export interface AuthResponse extends TokenPair {
   user: User
@@ -48,7 +50,7 @@ export async function register(input: RegisterInput): Promise<AuthResponse> {
 
 export async function logout(): Promise<void> {
   try {
-    await api.post(`${API_ROOT}/auth/logout`, { refresh_token: localStorage.getItem(REFRESH_TOKEN_KEY) })
+    await api.post('/auth/logout', { refresh_token: localStorage.getItem(REFRESH_TOKEN_KEY) }, AT_ROOT)
   } catch {
     // Best effort: local session is cleared regardless.
   } finally {
@@ -57,12 +59,12 @@ export async function logout(): Promise<void> {
 }
 
 export async function getMe(): Promise<User> {
-  const { data } = await api.get<User>(`${API_ROOT}/auth/me`)
+  const { data } = await api.get<User>('/auth/me', AT_ROOT)
   return data
 }
 
 export async function updateMe(update: ProfileUpdate): Promise<User> {
-  const { data } = await api.put<User>(`${API_ROOT}/auth/me`, update)
+  const { data } = await api.put<User>('/auth/me', update, AT_ROOT)
   return data
 }
 
