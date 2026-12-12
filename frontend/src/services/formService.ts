@@ -7,7 +7,7 @@ interface WireQuestion extends Omit<Question, 'order'> {
 }
 
 interface WireForm extends Omit<Form, 'questions'> {
-  questions: WireQuestion[]
+  questions?: WireQuestion[]
 }
 
 interface WireQuestionInput extends Omit<QuestionInput, 'order'> {
@@ -21,7 +21,7 @@ interface WireFormInput extends Omit<FormInput, 'questions'> {
 function fromWire(form: WireForm): Form {
   return {
     ...form,
-    questions: form.questions
+    questions: (form.questions ?? [])
       .map((q, i) => ({ ...q, order: q.position ?? q.order ?? i }))
       .sort((a, b) => a.order - b.order),
   }

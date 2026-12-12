@@ -36,6 +36,8 @@ export interface Form {
   slug: string
   status: FormStatus
   questions: Question[]
+  /** Set by the list endpoint, which returns a count instead of the questions. */
+  question_count?: number
   created_at: string
   updated_at: string
 }

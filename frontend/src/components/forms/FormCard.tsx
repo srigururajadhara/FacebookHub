@@ -11,6 +11,7 @@ interface FormCardProps {
 }
 
 export function FormCard({ form, onDelete }: FormCardProps) {
+  const questionCount = form.question_count ?? form.questions.length
   return (
     <GlassCard h="full">
       <Flex direction="column" gap="3" h="full">
@@ -27,7 +28,7 @@ export function FormCard({ form, onDelete }: FormCardProps) {
         )}
         <Box flex="1" />
         <Text fontSize="sm" color="fg.muted">
-          {form.questions.length} question{form.questions.length === 1 ? '' : 's'} · Updated{' '}
+          {questionCount} question{questionCount === 1 ? '' : 's'} · Updated{' '}
           {formatDate(form.updated_at)}
         </Text>
         <Flex gap="2" wrap="wrap">
