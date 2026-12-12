@@ -1,123 +1,236 @@
-# CLAUDE.md - Project Rules
+# CLAUDE.md - FeedbackHub Project Rules
 
-> Rules Claude follows in every conversation.
+> Project-specific rules for Claude Code. This file is read automatically.
 
 ---
 
-## Tech Stack
+## Project Overview
 
-- **Backend:** FastAPI + Python 3.11+
-- **Frontend:** React + TypeScript + Vite
-- **Database:** PostgreSQL + SQLAlchemy
-- **Auth:** JWT + Google OAuth
-- **UI:** Chakra UI or Tailwind + Framer Motion
+**Project Name:** FeedbackHub
+**Description:** Customer feedback SaaS: build forms, share via QR codes, collect reviews, AI sentiment analysis, analytics dashboard.
+**Tech Stack:**
+- Backend: FastAPI + Python 3.11+
+- Frontend: React + Vite + TypeScript
+- Database: PostgreSQL + SQLAlchemy + Alembic
+- Auth: JWT + Google OAuth
+- UI: Chakra UI
+- AI: OpenAI API (sentiment analysis)
+- Payments: none
 
 ---
 
 ## Project Structure
 
 ```
-project/
+feedbackhub/
 ├── backend/
 │   ├── app/
 │   │   ├── main.py, config.py, database.py
-│   │   ├── models/, schemas/, routers/, services/, auth/
+│   │   ├── models/        # user.py, form.py, question.py, response.py, answer.py, sentiment.py
+│   │   ├── schemas/
+│   │   ├── routers/       # auth.py, forms.py, public.py, responses.py, analytics.py
+│   │   ├── services/      # sentiment.py (OpenAI), qr.py, analytics.py
+│   │   └── auth/
 │   ├── alembic/
-│   └── tests/
+│   ├── tests/
+│   └── requirements.txt
 ├── frontend/
 │   └── src/
 │       ├── components/, pages/, hooks/, services/, context/, types/
-├── skills/           # 5 skill files
+├── skills/           # Skill files
 ├── agents/           # Agent definitions
-└── .claude/commands/ # /generate-prp, /execute-prp
+├── .claude/commands/ # /generate-prp, /execute-prp
+└── PRPs/
 ```
 
 ---
 
 ## Code Standards
 
-### Python
+### Python (Backend)
 ```python
-# Type hints required
-def get_user(db: Session, user_id: int) -> User:
-    pass
+# ALWAYS use type hints and docstrings on public functions
+async def create_form(db: Session, user_id: int, data: FormCreate) -> Form:
+    """
+    Create a new feedback form.
 
-# Async endpoints
-@router.get("/users/{id}")
-async def get_user(id: int, db: Session = Depends(get_db)):
-    pass
+    Args:
+        db: Database session
+        user_id: Owner of the form
+        data: Form creation data
+
+    Returns:
+        Created Form object
+    """
 ```
 
-### TypeScript
+### TypeScript (Frontend)
 ```typescript
-// Interfaces required - NO any types
-interface User { id: number; email: string; }
+// ALWAYS define interfaces - NO any types
+interface Form { id: number; title: string; slug: string; status: 'draft' | 'active' | 'closed'; }
 
-const fetchUser = async (id: number): Promise<User> => { ... };
+const fetchForm = async (id: number): Promise<Form> => { /* ... */ };
 ```
 
 ---
 
-## Forbidden
+## Forbidden Patterns
 
-- `print()` → use `logging`
-- Plain passwords → use bcrypt
-- Hardcoded secrets → use env vars
-- `any` type in TypeScript
-- `console.log` in production
-- Inline styles → use UI framework
+### Backend
+- ❌ Never use `print()` - use `logging`
+- ❌ Never store passwords in plain text - use bcrypt
+- ❌ Never hardcode secrets - use environment variables
+- ❌ Never use `SELECT *` - specify columns
+- ❌ Never skip input validation
+- ❌ Never call OpenAI in a request path that blocks submission - use background tasks
+- ❌ Never log or return `OPENAI_API_KEY`, or send it to the frontend
 
----
-
-## Workflow
-
-```
-1. Edit INITIAL.md (define product)
-2. /generate-prp INITIAL.md
-3. /execute-prp PRPs/[name]-prp.md
-```
+### Frontend
+- ❌ Never use `any` type
+- ❌ Never leave console.log in production
+- ❌ Never skip error handling in async operations
+- ❌ Never use inline styles - use Chakra UI props/theme
 
 ---
 
-## Skills
+## Module-Specific Rules
 
-| Task | Skill |
-|------|-------|
-| API + Auth | `skills/BACKEND.md` |
-| React + UI | `skills/FRONTEND.md` |
-| Models | `skills/DATABASE.md` |
-| Tests | `skills/TESTING.md` |
-| Docker | `skills/DEPLOYMENT.md` |
+### Forms
+- Every form belongs to a user (`user_id` FK); all queries are scoped to the current user
+- Form status is one of: `draft`, `active`, `closed`
+- `slug` is unique, URL-safe and random (not guessable from sequential IDs)
+- Question type is one of: `rating`, `text`, `multiple_choice`, `yes_no`
+- QR codes encode the public URL `{FRONTEND_URL}/f/{slug}`
+
+### Reviews
+- Public submission endpoints need no auth but MUST be rate limited and validated
+- Only `active` forms accept responses
+- Sanitize all free-text answers (XSS); enforce max lengths
+- Respondent email/name are optional; treat as personal data
+
+### Sentiment
+- Label is one of: `positive`, `neutral`, `negative`; score in [-1.0, 1.0]
+- Request structured JSON from OpenAI and validate it with a Pydantic schema
+- Use timeout + retry; on failure leave the result empty and allow re-analysis
+- Model name comes from `OPENAI_MODEL` env var
+- Mock OpenAI in all tests
+
+### Dashboard
+- Aggregate in SQL, not in Python loops
+- Only include the current user's forms
 
 ---
 
-## Agents
+## API Conventions
 
-| Agent | Role |
-|-------|------|
-| DATABASE-AGENT | Models + migrations |
-| BACKEND-AGENT | API + auth |
-| FRONTEND-AGENT | UI + pages |
-| DEVOPS-AGENT | Docker + CI/CD |
+- All endpoints prefixed with `/api/v1/` (auth routes under `/auth`)
+- Public (no-auth) endpoints live under `/api/v1/public/`
+- Use plural nouns for resources: `/forms`, `/responses`
+- Status codes: 200 Success, 201 Created, 400 Bad Request, 401 Unauthorized, 403 Forbidden, 404 Not Found, 409 Conflict, 429 Too Many Requests
 
 ---
 
-## Validation
+## Authentication
 
-```bash
-ruff check backend/ && pytest
-npm run lint && npm run type-check
-docker-compose build
-```
+### JWT Configuration
+- Access token expires: 30 minutes
+- Refresh token expires: 7 days
+- Algorithm: HS256
+
+### OAuth Providers
+- Google OAuth 2.0 enabled
+- Always verify the state parameter for CSRF protection
 
 ---
 
 ## Environment Variables
 
 ```env
-DATABASE_URL=postgresql://user:pass@localhost:5432/db
-SECRET_KEY=your-secret-key
-GOOGLE_CLIENT_ID=xxx
-GOOGLE_CLIENT_SECRET=xxx
+# Database
+DATABASE_URL=postgresql://user:password@localhost:5432/feedbackhub
+
+# Auth
+SECRET_KEY=your-secret-key-change-in-production
+ALGORITHM=HS256
+ACCESS_TOKEN_EXPIRE_MINUTES=30
+
+# Google OAuth
+GOOGLE_CLIENT_ID=your-client-id
+GOOGLE_CLIENT_SECRET=your-client-secret
+
+# OpenAI (server-side only)
+OPENAI_API_KEY=your-openai-api-key
+OPENAI_MODEL=gpt-4o-mini
+
+# URLs
+FRONTEND_URL=http://localhost:5173
 VITE_API_URL=http://localhost:8000
 ```
+
+Keep real values in `.env` (gitignored). Commit only `.env.example`.
+
+---
+
+## Development Commands
+
+```bash
+# Backend
+cd backend
+pip install -r requirements.txt
+alembic upgrade head
+uvicorn app.main:app --reload
+
+# Frontend
+cd frontend
+npm install
+npm run dev
+
+# Docker
+docker-compose up -d
+
+# Tests
+pytest backend/tests -v
+cd frontend && npm test
+
+# Linting
+ruff check backend/
+cd frontend && npm run lint && npm run type-check
+```
+
+---
+
+## Commit Message Format
+
+```
+feat([module]): add [feature]
+fix([module]): fix [bug]
+refactor([module]): refactor [component]
+test([module]): add tests for [feature]
+docs: update [documentation]
+```
+
+---
+
+## Skills Reference
+
+| Task | Skill to Read |
+|------|---------------|
+| Database models | skills/DATABASE.md |
+| API + Auth | skills/BACKEND.md |
+| React + UI | skills/FRONTEND.md |
+| Testing | skills/TESTING.md |
+| Deployment | skills/DEPLOYMENT.md |
+
+---
+
+## Agent Coordination
+
+For complex tasks, the ORCHESTRATOR coordinates:
+- DATABASE-AGENT → models and migrations
+- BACKEND-AGENT → API development
+- FRONTEND-AGENT → UI components
+- TEST-AGENT → Testing
+- REVIEW-AGENT → Code review
+- DEVOPS-AGENT → Deployment
+
+Read agent definitions in `/agents/` folder.

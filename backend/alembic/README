@@ -1,0 +1,1 @@
+Single-database configuration. DATABASE_URL is read from the environment.
