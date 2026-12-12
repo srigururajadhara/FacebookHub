@@ -1,27 +1,37 @@
-import { ChakraProvider, defaultSystem } from '@chakra-ui/react'
+import { lazy, Suspense } from 'react'
+import { Center, ChakraProvider, Spinner, defaultSystem } from '@chakra-ui/react'
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
 import { AuthProvider } from './context/AuthContext'
 import { ProtectedRoute } from './components/layout/ProtectedRoute'
-import LoginPage from './pages/LoginPage'
-import RegisterPage from './pages/RegisterPage'
-import ForgotPasswordPage from './pages/ForgotPasswordPage'
-import ProfilePage from './pages/ProfilePage'
-import FormsListPage from './pages/FormsListPage'
-import FormCreatePage from './pages/FormCreatePage'
-import FormDetailPage from './pages/FormDetailPage'
-import FormEditPage from './pages/FormEditPage'
-import PublicFormPage from './pages/PublicFormPage'
-import ThankYouPage from './pages/ThankYouPage'
-import ResponsesInboxPage from './pages/ResponsesInboxPage'
-import DashboardPage from './pages/DashboardPage'
-import SettingsPage from './pages/SettingsPage'
-import NotFoundPage from './pages/NotFoundPage'
+
+// Each page is its own chunk, so a customer opening a feedback link downloads only that page.
+const LoginPage = lazy(() => import('./pages/LoginPage'))
+const RegisterPage = lazy(() => import('./pages/RegisterPage'))
+const ForgotPasswordPage = lazy(() => import('./pages/ForgotPasswordPage'))
+const ProfilePage = lazy(() => import('./pages/ProfilePage'))
+const FormsListPage = lazy(() => import('./pages/FormsListPage'))
+const FormCreatePage = lazy(() => import('./pages/FormCreatePage'))
+const FormDetailPage = lazy(() => import('./pages/FormDetailPage'))
+const FormEditPage = lazy(() => import('./pages/FormEditPage'))
+const PublicFormPage = lazy(() => import('./pages/PublicFormPage'))
+const ThankYouPage = lazy(() => import('./pages/ThankYouPage'))
+const ResponsesInboxPage = lazy(() => import('./pages/ResponsesInboxPage'))
+const DashboardPage = lazy(() => import('./pages/DashboardPage'))
+const SettingsPage = lazy(() => import('./pages/SettingsPage'))
+const NotFoundPage = lazy(() => import('./pages/NotFoundPage'))
 
 export default function App() {
   return (
     <ChakraProvider value={defaultSystem}>
       <AuthProvider>
         <BrowserRouter>
+          <Suspense
+            fallback={
+              <Center minH="100vh">
+                <Spinner />
+              </Center>
+            }
+          >
           <Routes>
             <Route path="/" element={<Navigate to="/dashboard" replace />} />
             <Route path="/login" element={<LoginPage />} />
@@ -39,6 +49,7 @@ export default function App() {
             <Route path="/settings" element={<ProtectedRoute><SettingsPage /></ProtectedRoute>} />
             <Route path="*" element={<NotFoundPage />} />
           </Routes>
+          </Suspense>
         </BrowserRouter>
       </AuthProvider>
     </ChakraProvider>

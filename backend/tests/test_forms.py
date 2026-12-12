@@ -168,3 +168,17 @@ def test_public_form_only_when_active(client: TestClient, db, user_a) -> None:  
     assert client.get("/api/v1/public/forms/drf").status_code == 404
     assert client.get("/api/v1/public/forms/cls").status_code == 404
     assert client.get("/api/v1/public/forms/nope").status_code == 404
+
+
+def test_qr_base_url_is_validated() -> None:
+    """The QR origin comes from the caller only if it is a plain http(s) origin."""
+    from app.config import settings
+    from app.routers.forms import _public_base_url
+
+    fallback = settings.FRONTEND_URL.rstrip("/")
+    assert _public_base_url("https://abc.example.com") == "https://abc.example.com"
+    assert _public_base_url("http://10.0.0.5:8080/") == "http://10.0.0.5:8080"
+    assert _public_base_url(None) == fallback
+    assert _public_base_url("javascript:alert(1)") == fallback
+    assert _public_base_url("https://evil.example.com/path/x") == fallback
+    assert _public_base_url("not a url") == fallback

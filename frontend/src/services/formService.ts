@@ -68,7 +68,7 @@ export async function deleteForm(id: number): Promise<void> {
 
 export async function fetchFormQr(id: number, format: QrFormat = 'png'): Promise<Blob> {
   const res = await api.get<Blob>(`/forms/${id}/qr`, {
-    params: { format },
+    params: { format, base_url: window.location.origin },
     responseType: 'blob',
   })
   return res.data

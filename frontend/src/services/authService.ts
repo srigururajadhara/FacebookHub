@@ -3,7 +3,7 @@ import api, { clearTokens, storeTokens, REFRESH_TOKEN_KEY } from './api'
 import type { TokenPair, User } from '../types'
 
 // Auth routes live at the API root, NOT under /api/v1.
-const API_ROOT: string = import.meta.env.VITE_API_URL
+const API_ROOT: string = import.meta.env.VITE_API_URL ?? ''
 
 export interface AuthResponse extends TokenPair {
   user: User

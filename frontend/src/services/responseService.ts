@@ -10,7 +10,7 @@ import type {
 } from '../types'
 
 const publicClient = axios.create({
-  baseURL: `${import.meta.env.VITE_API_URL}/api/v1`,
+  baseURL: `${import.meta.env.VITE_API_URL ?? ''}/api/v1`,
 })
 
 export async function getPublicForm(slug: string): Promise<PublicForm> {

@@ -2,6 +2,7 @@
 
 import logging
 from typing import Literal
+from urllib.parse import urlparse
 
 from fastapi import APIRouter, Depends, Query, Response, status
 from sqlalchemy.orm import Session
@@ -62,16 +63,31 @@ def delete_form(
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
+def _public_base_url(requested: str | None) -> str:
+    """Return the origin to encode in QR codes.
+
+    The frontend passes the address the owner is browsing, so QR codes work behind a tunnel or
+    a real domain without reconfiguring. Anything that is not a plain http(s) origin falls back
+    to the configured FRONTEND_URL.
+    """
+    if requested:
+        parsed = urlparse(requested)
+        if parsed.scheme in ("http", "https") and parsed.netloc and not parsed.path.strip("/"):
+            return f"{parsed.scheme}://{parsed.netloc}"
+    return settings.FRONTEND_URL.rstrip("/")
+
+
 @router.get("/{form_id}/qr")
 def get_form_qr(
     form_id: int,
     format: Literal["png", "svg"] = Query(default="png"),  # noqa: A002
+    base_url: str | None = Query(default=None, max_length=200),
     db: Session = Depends(get_db),
     user: User = Depends(get_current_user),
 ) -> Response:
     """Return a QR code image encoding the public form URL."""
     form = form_service.get_form(db, user, form_id)
-    url = f"{settings.FRONTEND_URL.rstrip('/')}/f/{form.slug}"
+    url = f"{_public_base_url(base_url)}/f/{form.slug}"
     content = generate_qr(url, format)
     media = "image/svg+xml" if format == "svg" else "image/png"
     return Response(

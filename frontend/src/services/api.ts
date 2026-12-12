@@ -2,7 +2,9 @@ import axios, { AxiosError, type InternalAxiosRequestConfig } from 'axios'
 import type { TokenPair } from '../types'
 
 const API_PREFIX = '/api/v1'
-const baseURL = `${import.meta.env.VITE_API_URL}${API_PREFIX}`
+// Empty by default: the API is served from the same origin (nginx proxies /api and /auth).
+export const API_ORIGIN: string = import.meta.env.VITE_API_URL ?? ''
+const baseURL = `${API_ORIGIN}${API_PREFIX}`
 
 export const ACCESS_TOKEN_KEY = 'access_token'
 export const REFRESH_TOKEN_KEY = 'refresh_token'
@@ -39,7 +41,7 @@ function refreshTokens(): Promise<TokenPair> {
     return Promise.reject(new Error('No refresh token'))
   }
   refreshPromise ??= axios
-    .post<TokenPair>(`${import.meta.env.VITE_API_URL}/auth/refresh`, { refresh_token: refresh })
+    .post<TokenPair>(`${API_ORIGIN}/auth/refresh`, { refresh_token: refresh })
     .then((res) => {
       storeTokens(res.data)
       return res.data
