@@ -1,0 +1,45 @@
+# Overlay for a VPS that ALREADY runs a Traefik reverse proxy on ports 80/443 (e.g. Hostinger's
+# n8n template). FeedbackHub joins that proxy's network and is routed by hostname, so it never
+# binds host ports and cannot collide with other apps.
+#
+#   docker compose -p feedbackhub -f docker-compose.yml -f docker-compose.traefik.yml up -d --build
+#
+# Required in .env: DOMAIN (e.g. feedback.example.com), DB_PASSWORD, SECRET_KEY.
+# Optional: TRAEFIK_NETWORK (default n8n_default), TRAEFIK_CERT_RESOLVER (default mytlschallenge).
+services:
+  db:
+    restart: unless-stopped
+    environment:
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?set DB_PASSWORD in .env}
+
+  backend:
+    restart: unless-stopped
+    ports: !override []
+    environment:
+      DATABASE_URL: postgresql://${DB_USER:-postgres}:${DB_PASSWORD:?set DB_PASSWORD in .env}@db:5432/${DB_NAME:-feedbackhub}
+      FRONTEND_URL: https://${DOMAIN:?set DOMAIN in .env}
+      SECRET_KEY: ${SECRET_KEY:?set SECRET_KEY in .env (openssl rand -hex 32)}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      OPENAI_MODEL: ${OPENAI_MODEL:-gpt-4o-mini}
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
+
+  frontend:
+    restart: unless-stopped
+    ports: !override []
+    networks:
+      - default
+      - proxy
+    labels:
+      - traefik.enable=true
+      - traefik.docker.network=${TRAEFIK_NETWORK:-n8n_default}
+      - traefik.http.routers.feedbackhub.rule=Host(`${DOMAIN:?set DOMAIN in .env}`)
+      - traefik.http.routers.feedbackhub.entrypoints=websecure
+      - traefik.http.routers.feedbackhub.tls=true
+      - traefik.http.routers.feedbackhub.tls.certresolver=${TRAEFIK_CERT_RESOLVER:-mytlschallenge}
+      - traefik.http.services.feedbackhub.loadbalancer.server.port=8080
+
+networks:
+  proxy:
+    external: true
+    name: ${TRAEFIK_NETWORK:-n8n_default}
